@@ -1,4 +1,3 @@
-
 import gymnasium as gym
 import numpy as np
 import argparse
@@ -10,7 +9,7 @@ from neural_network import NeuralNetwork
 from evolution import GeneticAlgorithm
 
 
-POPULATION_SIZE = 30
+POPULATION_SIZE = 100
 MAX_STEPS = 500
 SEED = 42
 
@@ -26,8 +25,12 @@ def evaluate(env, brain, genome):
     initial_x = float(env.unwrapped.data.qpos[0])
     initial_y = float(env.unwrapped.data.qpos[1])
 
+    torso_id = env.unwrapped.model.body("torso").id
+
     energy = 0
+    upright_score = 0
     steps = 0
+    terminated = False
 
     for _ in range(MAX_STEPS):
 
@@ -43,7 +46,15 @@ def evaluate(env, brain, genome):
         )
 
         energy += np.sum(np.square(action))
+
         steps += 1
+
+        # Évaluation de l'orientation du torse
+        orientation = env.unwrapped.data.xmat[torso_id][8]
+
+        upright_score += (
+            max(0, orientation) * env.unwrapped.dt
+        )
 
         if terminated or truncated:
             break
@@ -52,18 +63,24 @@ def evaluate(env, brain, genome):
     final_y = float(env.unwrapped.data.qpos[1])
 
     distance = final_x - initial_x
+
     lateral_distance = abs(final_y - initial_y)
 
     duration = steps * env.unwrapped.dt
 
     speed = distance / duration if duration > 0 else 0
 
-    # Nouvelle fonction fitness : locomotion
+    # Pénalité lorsque l'humanoïde devient instable
+    fall_penalty = 200 if terminated else 0
+
+    # Fitness : équilibre dynamique et locomotion
     fitness = (
         500 * distance
-        + 10 * duration
+        + 150 * duration
+        + 50 * upright_score
         - 100 * lateral_distance
         - 0.1 * energy
+        - fall_penalty
     )
 
     return fitness, distance, duration, speed
@@ -73,17 +90,31 @@ def main():
 
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--generations", type=int, default=1000)
-    parser.add_argument("--experience", default="experience_003")
-    parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--generations",
+        type=int,
+        default=1000
+    )
+
+    parser.add_argument(
+        "--experience",
+        default="experience_005"
+    )
+
+    parser.add_argument(
+        "--resume",
+        action="store_true"
+    )
 
     args = parser.parse_args()
 
     save_dir = BASE_DIR / args.experience
 
     if save_dir.exists() and not args.resume:
+
         print("Cette expérience existe déjà.")
         print("Utilisez --resume ou un autre nom.")
+
         return
 
     save_dir.mkdir(parents=True, exist_ok=True)
@@ -107,18 +138,21 @@ def main():
     if args.resume:
 
         if not checkpoint.exists():
+
             print("Aucune sauvegarde disponible.")
+
             env.close()
+
             return
 
-        data = np.load(checkpoint)
+        with np.load(checkpoint) as data:
 
-        population = [
-            genome.copy()
-            for genome in data["population"]
-        ]
+            population = [
+                genome.copy()
+                for genome in data["population"]
+            ]
 
-        start_generation = int(data["generation"]) + 1
+            start_generation = int(data["generation"]) + 1
 
         print(f"Reprise à la génération {start_generation}")
 
@@ -126,7 +160,8 @@ def main():
 
         population = [
             NeuralNetwork(
-                input_size, output_size
+                input_size,
+                output_size
             ).get_genome()
             for _ in range(POPULATION_SIZE)
         ]
@@ -146,12 +181,13 @@ def main():
 
     start_time = time.time()
 
-    print("=== DARWIN : LOCOMOTION ===")
+    print("=== DARWIN : DIVERSITÉ GÉNÉTIQUE ===")
 
     try:
 
         for generation in range(
-            start_generation, args.generations + 1
+            start_generation,
+            args.generations + 1
         ):
 
             results = [
@@ -159,7 +195,10 @@ def main():
                 for genome in population
             ]
 
-            scores = [result[0] for result in results]
+            scores = [
+                result[0]
+                for result in results
+            ]
 
             best_index = int(np.argmax(scores))
 
@@ -169,11 +208,13 @@ def main():
 
             average = np.mean(scores)
 
+            # Sauvegarder le meilleur individu
             np.save(
                 save_dir / f"generation_{generation:03d}.npy",
                 population[best_index]
             )
 
+            # Enregistrer les résultats
             with open(history_file, "a", newline="") as file:
 
                 writer = csv.writer(file)
@@ -187,10 +228,13 @@ def main():
                     speed
                 ])
 
+            # Produire la prochaine génération
             population = ga.next_generation(
-                population, scores
+                population,
+                scores
             )
 
+            # Sauvegarder la population
             np.savez(
                 checkpoint,
                 population=np.array(population),
@@ -221,4 +265,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
