@@ -1,5 +1,8 @@
+
 import gymnasium as gym
 import numpy as np
+import argparse
+import csv
 import time
 from pathlib import Path
 
@@ -8,19 +11,23 @@ from evolution import GeneticAlgorithm
 
 
 POPULATION_SIZE = 30
-GENERATIONS = 100
 MAX_STEPS = 500
+SEED = 42
 
-SAVE_DIR = Path(__file__).parent / "generations"
+BASE_DIR = Path(__file__).parent / "experiences"
 
 
 def evaluate(env, brain, genome):
 
     brain.set_genome(genome)
 
-    observation, info = env.reset(seed=42)
+    observation, info = env.reset(seed=SEED)
 
-    score = 0
+    initial_x = float(env.unwrapped.data.qpos[0])
+    initial_y = float(env.unwrapped.data.qpos[1])
+
+    energy = 0
+    steps = 0
 
     for _ in range(MAX_STEPS):
 
@@ -35,19 +42,55 @@ def evaluate(env, brain, genome):
             env.step(action)
         )
 
-        score += reward
+        energy += np.sum(np.square(action))
+        steps += 1
 
         if terminated or truncated:
             break
 
-    return score
+    final_x = float(env.unwrapped.data.qpos[0])
+    final_y = float(env.unwrapped.data.qpos[1])
+
+    distance = final_x - initial_x
+    lateral_distance = abs(final_y - initial_y)
+
+    duration = steps * env.unwrapped.dt
+
+    speed = distance / duration if duration > 0 else 0
+
+    # Nouvelle fonction fitness : locomotion
+    fitness = (
+        500 * distance
+        + 10 * duration
+        - 100 * lateral_distance
+        - 0.1 * energy
+    )
+
+    return fitness, distance, duration, speed
 
 
 def main():
 
-    SAVE_DIR.mkdir(exist_ok=True)
+    parser = argparse.ArgumentParser()
 
-    # Aucun affichage pendant l'entraînement
+    parser.add_argument("--generations", type=int, default=1000)
+    parser.add_argument("--experience", default="experience_003")
+    parser.add_argument("--resume", action="store_true")
+
+    args = parser.parse_args()
+
+    save_dir = BASE_DIR / args.experience
+
+    if save_dir.exists() and not args.resume:
+        print("Cette expérience existe déjà.")
+        print("Utilisez --resume ou un autre nom.")
+        return
+
+    save_dir.mkdir(parents=True, exist_ok=True)
+
+    checkpoint = save_dir / "checkpoint.npz"
+    history_file = save_dir / "history.csv"
+
     env = gym.make("Humanoid-v5")
 
     input_size = env.observation_space.shape[0]
@@ -59,69 +102,120 @@ def main():
         population_size=POPULATION_SIZE
     )
 
-    # Création de la population initiale
-    population = [
-        NeuralNetwork(
-            input_size, output_size
-        ).get_genome()
-        for _ in range(POPULATION_SIZE)
-    ]
+    start_generation = 1
 
-    history = []
+    if args.resume:
+
+        if not checkpoint.exists():
+            print("Aucune sauvegarde disponible.")
+            env.close()
+            return
+
+        data = np.load(checkpoint)
+
+        population = [
+            genome.copy()
+            for genome in data["population"]
+        ]
+
+        start_generation = int(data["generation"]) + 1
+
+        print(f"Reprise à la génération {start_generation}")
+
+    else:
+
+        population = [
+            NeuralNetwork(
+                input_size, output_size
+            ).get_genome()
+            for _ in range(POPULATION_SIZE)
+        ]
+
+        with open(history_file, "w", newline="") as file:
+
+            writer = csv.writer(file)
+
+            writer.writerow([
+                "generation",
+                "best_score",
+                "average_score",
+                "distance",
+                "duration",
+                "speed"
+            ])
+
     start_time = time.time()
 
-    print("=== DARWIN : ENTRAÎNEMENT ===")
+    print("=== DARWIN : LOCOMOTION ===")
 
     try:
-        for generation in range(1, GENERATIONS + 1):
 
-            scores = [
+        for generation in range(
+            start_generation, args.generations + 1
+        ):
+
+            results = [
                 evaluate(env, brain, genome)
                 for genome in population
             ]
 
-            best_index = np.argmax(scores)
-            best_score = scores[best_index]
-            average_score = np.mean(scores)
+            scores = [result[0] for result in results]
 
-            # Sauvegarde du meilleur génome
+            best_index = int(np.argmax(scores))
+
+            score, distance, duration, speed = (
+                results[best_index]
+            )
+
+            average = np.mean(scores)
+
             np.save(
-                SAVE_DIR / f"generation_{generation:03d}.npy",
+                save_dir / f"generation_{generation:03d}.npy",
                 population[best_index]
             )
 
-            history.append([
-                generation,
-                best_score,
-                average_score
-            ])
+            with open(history_file, "a", newline="") as file:
 
-            np.savetxt(
-                SAVE_DIR / "history.csv",
-                history,
-                delimiter=",",
-                header="generation,best,average",
-                comments=""
-            )
+                writer = csv.writer(file)
 
-            elapsed = time.time() - start_time
-
-            print(
-                f"Generation {generation:03d} | "
-                f"Meilleur : {best_score:.2f} | "
-                f"Moyenne : {average_score:.2f} | "
-                f"Temps : {elapsed:.1f}s",
-                flush=True
-            )
+                writer.writerow([
+                    generation,
+                    score,
+                    average,
+                    distance,
+                    duration,
+                    speed
+                ])
 
             population = ga.next_generation(
                 population, scores
             )
 
+            np.savez(
+                checkpoint,
+                population=np.array(population),
+                generation=generation
+            )
+
+            elapsed = time.time() - start_time
+
+            print(
+                f"Gén. {generation:04d} | "
+                f"Fitness : {score:.2f} | "
+                f"Distance : {distance:.2f} m | "
+                f"Durée : {duration:.2f} s | "
+                f"Vitesse : {speed:.2f} m/s | "
+                f"Temps : {elapsed:.1f}s",
+                flush=True
+            )
+
     except KeyboardInterrupt:
+
         print("\nEntraînement interrompu.")
+        print("Dernière sauvegarde conservée.")
 
     finally:
+
         env.close()
 
 

@@ -6,27 +6,27 @@ from pathlib import Path
 from neural_network import NeuralNetwork
 
 
-SAVE_DIR = Path(__file__).parent / "generations"
+BASE_DIR = Path(__file__).parent
 
 
 def main():
 
     parser = argparse.ArgumentParser()
 
-    parser.add_argument(
-        "generation",
-        type=int,
-        help="Numéro de la génération à visualiser"
-    )
+    parser.add_argument("generation", type=int)
+    parser.add_argument("--experience", default=None)
 
     args = parser.parse_args()
 
-    path = SAVE_DIR / (
-        f"generation_{args.generation:03d}.npy"
-    )
+    if args.experience:
+        directory = BASE_DIR / "experiences" / args.experience
+    else:
+        directory = BASE_DIR / "generations"
+
+    path = directory / f"generation_{args.generation:03d}.npy"
 
     if not path.exists():
-        print("Cette génération n'existe pas.")
+        print(f"Fichier introuvable : {path}")
         return
 
     genome = np.load(path)
@@ -49,6 +49,9 @@ def main():
         while True:
 
             observation, info = env.reset(seed=42)
+
+            initial_x = float(env.unwrapped.data.qpos[0])
+
             score = 0
             steps = 0
 
@@ -59,9 +62,7 @@ def main():
                 low = env.action_space.low
                 high = env.action_space.high
 
-                action = low + (output + 1) * (
-                    high - low
-                ) / 2
+                action = low + (output + 1) * (high - low) / 2
 
                 observation, reward, terminated, truncated, info = (
                     env.step(action)
@@ -73,9 +74,16 @@ def main():
                 if terminated or truncated:
                     break
 
+            distance = float(env.unwrapped.data.qpos[0]) - initial_x
+            duration = steps * env.unwrapped.dt
+            speed = distance / duration if duration > 0 else 0
+
             print(
                 f"Score : {score:.2f} | "
-                f"Étapes : {steps}"
+                f"Étapes : {steps} | "
+                f"Distance : {distance:.2f} m | "
+                f"Durée : {duration:.2f} s | "
+                f"Vitesse : {speed:.2f} m/s"
             )
 
     except KeyboardInterrupt:
