@@ -1,4 +1,3 @@
-
 import numpy as np
 
 
@@ -23,6 +22,8 @@ class NeuralNetwork:
         self.b2 = np.zeros(output_size)
 
     #Prends un decision
+    # Fonction d'activation tanh()
+
     def forward(self, observation):
         # Limiter les valeurs extrêmes des observations
         observation = np.tanh(observation)
@@ -56,7 +57,8 @@ class NeuralNetwork:
 
 
         # Poids des connexions neuronales w1, w2
-        # 	Biais des neurones b1, b2
+        # Biais des neurones b1, b2
+        
         if genome.size != self.get_genome().size:
             raise ValueError("Taille du génome incorrecte")
 
