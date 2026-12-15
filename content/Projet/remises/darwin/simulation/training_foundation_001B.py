@@ -1,0 +1,238 @@
+"""DARWIN Foundation 001B: equilibre et controle du tronc."""
+import os
+for variable in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ[variable] = '1'
+
+import argparse
+import csv
+import multiprocessing as mp
+import time
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+from neural_network import NeuralNetwork
+from evolution_007 import GeneticAlgorithm
+
+POPULATION_SIZE = 200
+MAX_STEPS = 500
+SEED = 42
+BASE_DIR = Path(__file__).parent / 'experiences'
+FIELDS = ('fitness', 'duration', 'stable_time', 'longest_stable',
+          'mean_tilt_deg', 'height_error', 'drift', 'angular_motion',
+          'foot_contact_time', 'terminated', 'spine_angle_cost',
+          'spine_speed_cost', 'baseline_fitness', 'passed')
+
+
+# Ordre: flexion, inclinaison laterale, torsion.
+SPINE_JOINTS = ('abdomen_y', 'abdomen_x', 'abdomen_z')
+ANGLE_LIMITS = np.array([15., 10., 10.])  # degres autour de qpos0
+SPEED_LIMIT = 2.0  # rad/s
+ANGLE_WEIGHT = 15.0
+SPEED_WEIGHT = 2.0
+
+
+def evaluate(env, brain, genome, trace=None):
+    brain.set_genome(genome)
+    observation, _ = env.reset(seed=SEED)
+    model, data = env.unwrapped.model, env.unwrapped.data
+    dt = env.unwrapped.dt
+    torso = model.body('torso').id
+    floor = model.geom('floor').id
+    feet = {model.body('left_foot').id, model.body('right_foot').id}
+    foot_geoms = {i for i in range(model.ngeom) if model.geom_bodyid[i] in feet}
+    origin = data.qpos[:3].copy()
+    joints = [model.joint(name).id for name in SPINE_JOINTS]
+    qadr = model.jnt_qposadr[joints]
+    vadr = model.jnt_dofadr[joints]
+    neutral = model.qpos0[qadr].copy()
+    spine_angle_cost = spine_speed_cost = 0.0
+    if trace is not None:
+        import mujoco
+        pelvis = model.body('pelvis').id
+        left = model.body('left_foot').id
+        right = model.body('right_foot').id
+        previous_com = data.subtree_com[0].copy()
+        force = np.zeros(6)
+    stable_time = streak = longest = tilt_sum = 0.0
+    height_error = drift = angular_motion = contact_time = energy = 0.0
+    terminated = truncated = False
+    low, high = env.action_space.low, env.action_space.high
+
+    for tick in range(1, MAX_STEPS + 1):
+        action = low + (brain.forward(observation) + 1) * (high - low) / 2
+        observation, _, terminated, truncated, _ = env.step(action)
+        upright = float(np.clip(data.xmat[torso][8], -1, 1))
+        tilt = float(np.degrees(np.arccos(upright)))
+        height = abs(float(data.qpos[2] - origin[2]))
+        displacement = float(np.linalg.norm(data.qpos[:2] - origin[:2]))
+        contacts = set()
+        for k in range(data.ncon):
+            c = data.contact[k]
+            if c.geom1 == floor and c.geom2 in foot_geoms:
+                contacts.add(int(model.geom_bodyid[c.geom2]))
+            elif c.geom2 == floor and c.geom1 in foot_geoms:
+                contacts.add(int(model.geom_bodyid[c.geom1]))
+        both_feet = len(contacts) == 2
+        # Une posture stable autorise une inclinaison et une flexion moderees.
+        stable = (not terminated and tilt <= 20 and height <= .20
+                  and displacement <= .30 and bool(contacts))
+        if stable:
+            stable_time += dt
+            streak += dt
+            longest = max(longest, streak)
+        else:
+            streak = 0.0
+        tilt_sum += tilt * dt
+        height_error += height * dt
+        drift += displacement * dt
+        angular_motion += float(np.linalg.norm(data.qvel[3:6])) * dt
+        contact_time += dt if both_feet else 0.0
+        energy += float(np.sum(action ** 2)) * dt
+        # Penalites progressives, integrees dans le temps.
+        angles = np.degrees(data.qpos[qadr] - neutral)
+        speeds = data.qvel[vadr]
+        spine_angle_cost += float(np.sum((np.maximum(np.abs(angles) - ANGLE_LIMITS, 0) / 10)**2)) * dt
+        spine_speed_cost += float(np.sum(np.maximum(np.abs(speeds) - SPEED_LIMIT, 0)**2)) * dt
+        if trace is not None:
+            loads = {left: 0.0, right: 0.0}
+            for k in range(data.ncon):
+                c = data.contact[k]
+                geom = c.geom2 if c.geom1 == floor else c.geom1 if c.geom2 == floor else -1
+                if geom in foot_geoms:
+                    mujoco.mj_contactForce(model, data, k, force)
+                    loads[int(model.geom_bodyid[geom])] += max(0., float(force[0]))
+            com = data.subtree_com[0].copy()
+            velocity = (com - previous_com) / dt
+            previous_com = com
+            pelvis_rot = data.xmat[pelvis].reshape(3, 3)
+            torso_rot = data.xmat[torso].reshape(3, 3)
+            relative = pelvis_rot.T @ torso_rot
+            relative_angle = np.degrees(np.arccos(np.clip((np.trace(relative)-1)/2, -1, 1)))
+            trace.append(dict(time_s=tick*dt, stable=int(stable), terminated=int(terminated),
+                torso_tilt_deg=tilt, pelvis_tilt_deg=float(np.degrees(np.arccos(np.clip(pelvis_rot[2,2], -1, 1)))),
+                pelvis_yaw_deg=float(np.degrees(np.arctan2(pelvis_rot[1,0], pelvis_rot[0,0]))),
+                torso_pelvis_angle_deg=float(relative_angle),
+                abdomen_y_deg=angles[0], abdomen_x_deg=angles[1], abdomen_z_deg=angles[2],
+                abdomen_y_rad_s=speeds[0], abdomen_x_rad_s=speeds[1], abdomen_z_rad_s=speeds[2],
+                com_x=com[0], com_y=com[1], com_z=com[2],
+                com_vx=velocity[0], com_vy=velocity[1], com_vz=velocity[2],
+                left_normal_N=loads[left], right_normal_N=loads[right],
+                left_contact=int(left in contacts), right_contact=int(right in contacts)))
+        if terminated or truncated:
+            break
+
+    duration = tick * dt
+    passed = (tick == MAX_STEPS and not terminated
+              and longest >= .95 * MAX_STEPS * dt and stable)
+    # Recompenses: duree, stabilite continue et appuis.
+    # Penalites: inclinaison, hauteur, derive, rotation, effort et terminaison.
+    fitness = (100 * duration + 200 * stable_time + 150 * longest
+               + 20 * contact_time + 300 * int(passed)
+               - 2 * tilt_sum - 100 * height_error - 80 * drift
+               - 15 * angular_motion - .5 * energy - 300 * int(terminated))
+    baseline_fitness = fitness
+    fitness -= ANGLE_WEIGHT * spine_angle_cost + SPEED_WEIGHT * spine_speed_cost
+    return (fitness, duration, stable_time, longest, tilt_sum / duration,
+            height_error, drift, angular_motion, contact_time, terminated,
+            spine_angle_cost, spine_speed_cost, baseline_fitness, passed)
+
+
+def init_worker():
+    global worker_env, worker_brain
+    worker_env = gym.make('Humanoid-v5')
+    worker_brain = NeuralNetwork(worker_env.observation_space.shape[0],
+                                 worker_env.action_space.shape[0])
+
+
+def evaluate_worker(genome):
+    return evaluate(worker_env, worker_brain, genome)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--generations', type=int, default=100)
+    parser.add_argument('--workers', type=int, default=8)
+    parser.add_argument('--experience', default='foundation_001B')
+    parser.add_argument('--seed-genome', default='foundation_001/generation_875.npy')
+    parser.add_argument('--resume', action='store_true')
+    args = parser.parse_args()
+    if min(args.generations, args.workers) < 1:
+        parser.error('generations et workers doivent etre positifs')
+    directory = BASE_DIR / args.experience
+    checkpoint = directory / 'checkpoint.npz'
+    history = directory / 'history.csv'
+    if args.resume and not checkpoint.is_file():
+        parser.error('checkpoint introuvable')
+    if not args.resume and directory.exists():
+        parser.error('experience existante: utiliser --resume ou un autre nom')
+    np.random.seed(SEED)
+    env = gym.make('Humanoid-v5')
+    brain = NeuralNetwork(env.observation_space.shape[0], env.action_space.shape[0])
+    ga = GeneticAlgorithm(population_size=POPULATION_SIZE, mutation_rate=.05,
+                          mutation_strength=.03, elite_count=5)
+    pool = None
+    try:
+        if args.resume:
+            with np.load(checkpoint) as state:
+                population = [g.copy() for g in state['population']]
+                start = int(state['generation']) + 1
+                np.random.set_state(('MT19937', state['rng_keys'], int(state['rng_pos']),
+                                     int(state['rng_gauss']), float(state['rng_cached'])))
+        else:
+            path = BASE_DIR / args.seed_genome
+            if not path.is_file():
+                parser.error(f'genome introuvable: {path}')
+            champion = np.load(path)
+            brain.set_genome(champion)  # Verifie la compatibilite du genome.
+            population = [champion.copy()]
+            population += [ga.mutate(champion) for _ in range(139)]
+            population += [ga.create_random_genome(champion.size) for _ in range(60)]
+            directory.mkdir(parents=True)
+            with history.open('w', newline='') as f:
+                csv.writer(f).writerow(('generation', 'average_score', *FIELDS))
+            start = 1
+        if args.workers > 1:
+            pool = mp.get_context('spawn').Pool(args.workers, initializer=init_worker)
+        start_time = time.monotonic()
+        print(f'Foundation 001B | Population {POPULATION_SIZE} | Workers {args.workers}')
+        for generation in range(start, args.generations + 1):
+            results = (pool.map(evaluate_worker, population, chunksize=1) if pool
+                       else [evaluate(env, brain, g) for g in population])
+            scores = np.array([r[0] for r in results])
+            if not np.all(np.isfinite(scores)):
+                raise RuntimeError('fitness non finie')
+            best = int(np.argmax(scores))
+            r = results[best]
+            np.save(directory / f'generation_{generation:03d}.npy', population[best])
+            eligible = [i for i, result in enumerate(results) if result[-1]]
+            if eligible:
+                winner = max(eligible, key=lambda i: scores[i])
+                np.save(directory / 'standing_validated.npy', population[winner])
+            population = ga.next_generation(population, scores)
+            with history.open('a', newline='') as f:
+                csv.writer(f).writerow((generation, float(scores.mean()), *r))
+            rng = np.random.get_state()
+            tmp = directory / 'checkpoint.tmp.npz'
+            np.savez(tmp, population=np.array(population), generation=generation,
+                     rng_keys=rng[1], rng_pos=rng[2], rng_gauss=rng[3], rng_cached=rng[4])
+            tmp.replace(checkpoint)
+            print(f'Gen {generation:04d} | Fitness {r[0]:.2f} | Survie {r[1]:.2f}s '
+                  f'| Stable {r[2]:.2f}s | Stable continu {r[3]:.2f}s '
+                  f'| Torse {r[4]:.1f} deg | Deux appuis {r[8]:.2f}s '
+                  f'| Dos {r[10]:.2f} | Vitesse dos {r[11]:.2f} | Ancienne fitness {r[12]:.2f} '
+                  f'| Valides {len(eligible)} | Temps {time.monotonic()-start_time:.1f}s', flush=True)
+            if eligible:
+                print('Objectif atteint sur seed 42; verifier le replay et autres seeds.', flush=True)
+                break
+    except KeyboardInterrupt:
+        print('Interruption: dernier checkpoint termine conserve, si disponible.')
+    finally:
+        if pool is not None:
+            pool.terminate()
+            pool.join()
+        env.close()
+
+
+if __name__ == '__main__':
+    main()

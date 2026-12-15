@@ -1,0 +1,28 @@
+# Environnement de travail personnel
+/demonstration/
+
+# Corrigés à remettre séparément
+/reference_enseignant/
+
+# Cache Python
+__pycache__/
+*.pyc
+.venv/
+
+# Résultats des exercices
+/laboratoire/exercice_*/essai*/
+/laboratoire/exercice_*/resultats/
+
+# Historique des entraînements
+/simulation/experiences/
+# Résultats des diagnostics
+/simulation/diagnostic_*.zip
+/simulation/diagnostics/
+/simulation/diagnostics_v2/
+
+# Doublons et essais invalides
+/simulation/diagnostic_balance (1).py
+/simulation/training_008_invalid.py
+
+# Résultats de DARWIN base
+/simulation/darwin_base/experiences/
