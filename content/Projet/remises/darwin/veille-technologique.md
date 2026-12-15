@@ -1,118 +1,71 @@
-# Veille technologique
++++
+title = "Veille technologique"
+weight = 2
++++
 
 ## Introduction
 
-Avant de rédiger les notes de cours et de développer le projet, une veille technologique a été réalisée afin de mieux comprendre le sujet de la neuroévolution et des algorithmes génétiques appliqués à la locomotion humanoïde.
-
-L’objectif était de trouver :
-
-- des sources fiables ;
-- des explications accessibles ;
-- des exemples concrets ;
-- des ressources récentes sur le sujet.
-
----
+Avant de commencer DARWIN, je voulais mieux comprendre comment les algorithmes génétiques et les réseaux neuronaux peuvent être utilisés pour faire apprendre à un robot à marcher. Mon objectif était de trouver des explications accessibles, des sources fiables et des technologies que je pouvais utiliser dans mon projet.
 
 ## 1. Première recherche avec un LLM
 
 ### Requête initiale
 
-Exemple de requête utilisée :
+Voici un exemple du type de question posée, reformulé :
 
-> Je veux comprendre comment les algorithmes génétiques et la neuroévolution peuvent être utilisés pour apprendre à un humanoïde virtuel à marcher. Donne-moi les concepts importants, les technologies à connaître et les difficultés principales.
+> Je veux comprendre comment les algorithmes génétiques et la neuroévolution peuvent être utilisés pour apprendre à un humanoïde virtuel à marcher. Quels sont les concepts importants, les technologies à connaître et les principales difficultés ?
 
 ### Outil utilisé
 
-- ChatGPT
-- Modèle : à compléter
-- Mode : à compléter
+- Outil : ChatGPT
+- Modèle et niveau de raisonnement : GPT-6.1 — Medium (à confirmer pour la recherche initiale).
 
 ### Résultat obtenu
 
-Le modèle a permis d’identifier rapidement les grands concepts :
-
-- algorithmes génétiques ;
-- réseaux neuronaux ;
-- fitness ;
-- locomotion ;
-- diversité génétique ;
-- stagnation ;
-- simulation physique.
-
-Cette première réponse a servi de carte générale du sujet.
-
----
+Cette première recherche m'a aidé à identifier les concepts importants : les algorithmes génétiques, les réseaux neuronaux, la fitness, la diversité génétique, la stagnation et la simulation physique. Cela m'a donné une direction pour approfondir le sujet.
 
 ## 2. Audit des citations et vérification
 
-Après la première synthèse, les informations ont été comparées avec des sources plus directes :
+Une réponse d'un LLM ne suffit pas comme source technique. Pour mes notes de cours, j'ai retenu des ressources qui permettent de vérifier les notions utilisées dans DARWIN.
 
-- documentation de Gymnasium ;
-- documentation de MuJoCo ;
-- articles de recherche ;
-- exemples de projets similaires ;
-- vidéos explicatives.
+| Ressource | Ce qu'elle permet de vérifier |
+|---|---|
+| [Accromath — Algorithmes génétiques](https://accromath.uqam.ca/2019/10/algorithmes-genetiques/) | Sélection, croisement et mutation |
+| [Google — Réseaux de neurones](https://developers.google.com/machine-learning/crash-course/neural-networks?hl=fr) | Couches et fonctions d'activation |
+| [Stanley et Miikkulainen — NEAT (2002)](https://pubmed.ncbi.nlm.nih.gov/12180173/) | Évolution de la structure des réseaux neuronaux |
+| [Gymnasium — Humanoid-v5](https://gymnasium.farama.org/environments/mujoco/humanoid/) | Observations, actions et simulation |
 
-Le but était de vérifier si les idées données par le LLM correspondaient bien aux sources principales.
-
----
+Ces références permettent de distinguer les concepts théoriques des choix d'implémentation propres à DARWIN. Les exemples de code des notes de cours sont adaptés du projet, et non copiés de ces publications.
 
 ## 3. Comparaison avec une recherche manuelle
 
-La recherche manuelle a permis de trouver des informations plus précises sur :
+Le LLM est pratique pour obtenir une vue d'ensemble du sujet. Par contre, pour connaître les dimensions des observations, les limites des actions ou le fonctionnement de la simulation, la documentation officielle est plus adaptée.
 
-- le fonctionnement de l’environnement Humanoid-v5 ;
-- le rôle exact des observations et des actions ;
-- les limites de la neuroévolution ;
-- les stratégies d’optimisation ;
-- les difficultés liées à la marche.
-
-Le LLM est utile pour avoir une vue d’ensemble rapide, mais les sources officielles sont meilleures pour les détails techniques.
-
----
+Par exemple, dans mon projet, le réseau reçoit 348 observations et produit 17 commandes. Ce sont des détails importants pour programmer le réseau neuronal et communiquer avec le simulateur.
 
 ## 4. Source pivot
 
-La source pivot retenue pour le projet est :
+La source principale pour la simulation est la [documentation de Gymnasium sur Humanoid-v5](https://gymnasium.farama.org/environments/mujoco/humanoid/). Elle est directement liée à l'environnement que j'utilise dans DARWIN.
 
-- la documentation officielle de **Gymnasium / Humanoid-v5**
-- la documentation officielle de **MuJoCo**
-
-Ces ressources expliquent clairement l’environnement utilisé dans le projet.
-
----
+MuJoCo est le moteur physique qui permet de simuler les articulations, la gravité et les collisions. Sa [documentation officielle](https://mujoco.readthedocs.io/en/stable/) est une ressource complémentaire.
 
 ## 5. Corpus retenu pour les notes de cours
 
-Les sources principales retenues sont :
+J'ai retenu les quatre références présentées dans la section 2. Elles couvrent les concepts de base, les réseaux neuronaux, un exemple de recherche en neuroévolution et l'environnement de simulation.
 
-- documentation Gymnasium ;
-- documentation MuJoCo ;
-- documentation NumPy ;
-- ressources expliquant les algorithmes génétiques ;
-- ressources expliquant les réseaux neuronaux ;
-- exemples de neuroévolution.
-
-### Pourquoi ces sources ?
-
-Parce qu’elles sont plus proches du projet réellement développé et permettent de relier la théorie à la pratique.
-
----
+Pour les opérations sur les tableaux et les matrices, la [documentation de NumPy](https://numpy.org/doc/stable/) constitue aussi une ressource complémentaire.
 
 ## 6. Communauté et ressources de suivi
 
-Quelques types de ressources utiles pour suivre l’évolution du domaine :
+Pour continuer à suivre les technologies utilisées dans le projet, voici deux dépôts qui peuvent être utiles :
 
-- chaînes YouTube en intelligence artificielle ;
-- forums et discussions GitHub ;
-- blogs techniques ;
-- dépôts de projets de recherche ;
-- communautés autour de Gymnasium, MuJoCo et de l’IA.
+- [Gymnasium sur GitHub](https://github.com/Farama-Foundation/Gymnasium)
+- [MuJoCo sur GitHub](https://github.com/google-deepmind/mujoco)
 
----
+Ils permettent de consulter les mises à jour, les problèmes signalés et les discussions autour des outils.
 
 ## 7. Conclusion
 
-La veille technologique a permis de mieux structurer le sujet, de distinguer les concepts essentiels et de sélectionner des sources pertinentes pour construire les notes de cours et le laboratoire pratique.
+Cette veille m'a aidé à mieux comprendre la neuroévolution et à choisir les technologies de DARWIN. En développant le projet, j'ai aussi remarqué que la fonction fitness et les paramètres de mutation jouent un rôle important dans l'apprentissage.
 
-Elle a aussi montré que la réussite du projet dépend beaucoup de la fonction fitness et du choix des paramètres d’évolution.
+Par exemple, dans le deuxième exercice du laboratoire, le meilleur score est resté identique pendant 100 générations, avec des taux de mutation de 1 % et de 20 %. Cette expérience m'a permis d'observer concrètement la stagnation et de comprendre qu'augmenter la mutation ne garantit pas une amélioration.

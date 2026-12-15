@@ -1,4 +1,3 @@
-
 +++
 title = "DARWIN - Algorithmes génétiques et neuroévolution"
 weight = 2
@@ -10,17 +9,11 @@ weight = 2
 
 ## Description du projet
 
-Ce projet porte sur les **algorithmes génétiques** et la **neuroévolution**, appliqués à un problème concret : faire apprendre à un humanoïde virtuel à se déplacer.
+L'idée derrière DARWIN est de faire apprendre à un humanoïde virtuel à marcher sans lui programmer directement ses mouvements.
 
-L'idée générale est de ne pas programmer directement la marche. À la place, on crée une population d'individus virtuels, chacun contrôlé par un réseau neuronal.
+Pour y arriver, j'utilise un réseau neuronal pour contrôler le robot et un algorithme génétique pour faire évoluer ses paramètres. Je crée plusieurs individus, je les teste et je conserve les meilleurs pour produire de nouvelles générations.
 
-Au fil des générations, différentes méthodes d'optimisation permettent de rechercher de meilleurs comportements.
-
-Le projet est réalisé avec **Python**, **Gymnasium** et **MuJoCo**.
-
-## Problématique
-
-Comment peut-on faire émerger un comportement complexe, comme la locomotion humanoïde, sans programmer directement chaque mouvement ?
+Le projet est développé en Python avec Gymnasium et MuJoCo.
 
 ## Aperçu du projet
 
@@ -28,43 +21,35 @@ Comment peut-on faire émerger un comportement complexe, comme la locomotion hum
     <source src="./images/humanoide.webm" type="video/webm">
 </video>
 
-*DARWIN dans son environnement de simulation. L'humanoïde tente de se déplacer, mais ne maîtrise pas encore son équilibre.*
+Voici un aperçu du robot pendant son apprentissage. Il arrive à se déplacer, mais il a encore de la difficulté à garder son équilibre.
 
 ## Objectifs
 
-L'objectif du projet est de comprendre :
+À travers ce projet, je cherche à comprendre :
 
-- Le fonctionnement des algorithmes génétiques.
-- Le fonctionnement des réseaux neuronaux.
-- L'amélioration des comportements par la neuroévolution.
-- L'importance de la fonction fitness.
-- Les difficultés liées à l'évolution artificielle.
+- Le fonctionnement des algorithmes génétiques et des réseaux neuronaux.
+- Comment un robot peut apprendre à se déplacer.
+- Comment évaluer les performances d'un individu.
+- Pourquoi certaines méthodes fonctionnent mieux que d'autres.
 
-## Technologies et méthodes explorées
+## Problématique
 
-Au cours du développement, plusieurs méthodes sont expérimentées :
+Est-il possible d'apprendre à un robot à marcher sans lui expliquer comment faire ?
 
-- Les algorithmes génétiques classiques.
-- Les mutations adaptatives.
-- Les réseaux neuronaux récurrents.
-- Les îlots génétiques.
-- CMA-ES.
-- NEAT.
+## Expérimentations
 
-Ces méthodes permettent d'explorer différentes façons d'améliorer les performances de l'humanoïde.
+Au cours du projet, j'ai testé plusieurs méthodes : les algorithmes génétiques classiques, les mutations adaptatives, les réseaux neuronaux avec mémoire, les îlots génétiques, CMA-ES et NEAT.
 
-## Contenu
+Chaque expérience me permet de tester une nouvelle idée, de comparer les résultats et de mieux comprendre les difficultés du robot.
 
-Cette remise contient trois parties :
+## Contenu du projet
 
-- **Notes de cours** : découverte des concepts théoriques à travers des explications, des exemples et des illustrations.
-- **Veille technologique** : exploration des technologies et des méthodes utilisées.
-- **Atelier pratique** : expérimentation des algorithmes génétiques et de la neuroévolution.
+- **Notes de cours** : les concepts nécessaires pour comprendre la neuroévolution.
+- **Veille technologique** : les recherches et les ressources liées au projet.
+- **Laboratoire pratique** : trois exercices pour mettre en pratique les concepts.
 
 ## État actuel du projet
 
-Les expériences réalisées ont permis d'observer des améliorations dans la stabilité et les déplacements de l'humanoïde.
+Pour le moment, le robot n'arrive pas encore à marcher de manière stable et autonome. Certaines expériences lui ont toutefois permis de rester debout plus longtemps et de se déplacer davantage.
 
-Cependant, une marche stable et autonome reste à démontrer.
-
-DARWIN est avant tout un projet expérimental permettant de comprendre comment des comportements complexes peuvent émerger grâce à l'évolution artificielle.
+Mon objectif n'est pas seulement de le faire marcher, mais aussi de comprendre comment il apprend et pourquoi il rencontre certaines difficultés.

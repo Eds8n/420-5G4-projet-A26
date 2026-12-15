@@ -7,606 +7,285 @@ weight = 1
 
 ## Introduction
 
-Comment apprendre à un robot à marcher sans lui
-programmer directement chacun de ses mouvements ?
+L'idée derrière mon projet DARWIN est assez simple : est-ce qu'un robot peut apprendre à marcher sans qu'on lui explique comment faire ? Pour essayer d'y arriver, j'utilise un réseau neuronal pour contrôler les mouvements du robot et un algorithme génétique pour faire évoluer ce réseau. C'est ce qu'on appelle la **neuroévolution**.
 
-Dans le projet DARWIN, nous explorons une méthode
-inspirée de l'évolution naturelle.
-
-Au lieu de programmer une solution précise, nous
-créons plusieurs solutions et nous conservons
-progressivement les meilleures.
-
-Pour réaliser cela, nous utilisons deux concepts :
-
-- Les algorithmes génétiques.
-- Les réseaux neuronaux artificiels.
-
-La combinaison de ces deux concepts s'appelle
-la neuroévolution.
-
----
-
-## 1. Les algorithmes génétiques
-
-Un algorithme génétique est une méthode permettant
-de rechercher une bonne solution à un problème
-en s'inspirant de l'évolution naturelle.
-
-Imaginons une population de 100 robots qui essaient
-tous de rester debout.
-
-Certains tombent immédiatement, tandis que d'autres
-restent debout plus longtemps.
-
-L'algorithme favorise les meilleurs robots pour
-produire une nouvelle génération.
-
-Ce processus est répété plusieurs fois.
-
-![Cycle génétique](../images/algorithme-genetique.png)
-
-### 1.1 Le vocabulaire de base
-
-| Terme | Définition |
-|---|---|
-| Individu | Une solution possible au problème. |
-| Population | Ensemble des individus. |
-| Génome | Informations définissant un individu. |
-| Gène | Un élément du génome. |
-| Fitness | Score de performance d'un individu. |
-| Génération | Un cycle d'évolution de la population. |
-
-Dans DARWIN, chaque individu possède son propre
-réseau neuronal pour contrôler le robot.
-
-### 1.2 Le fonctionnement
-
-1. Créer une population initiale.
-2. Évaluer chaque individu.
-3. Sélectionner les parents.
-4. Produire des descendants.
-5. Former une nouvelle génération.
-6. Recommencer.
-
-L'objectif est d'améliorer progressivement
-les solutions.
-
----
-
-## 2. Les mécanismes de reproduction
-
-### 2.1 La sélection
-
-La sélection consiste à choisir les individus
-qui pourront participer à la reproduction.
-
-Les individus ayant une meilleure fitness
-sont généralement favorisés.
-
-### 2.2 Le croisement
-
-Le croisement consiste à combiner les gènes
-de deux parents pour créer un descendant.
-
-Par exemple :
-
-- Parent A : [1, 2, 3, 4]
-- Parent B : [5, 6, 7, 8]
-- Enfant : [1, 6, 3, 8]
-
-L'enfant possède des caractéristiques provenant
-des deux parents.
-
-![Croisement](../images/croisement.png)
-
-### 2.3 La mutation
-
-La mutation consiste à modifier aléatoirement
-une partie du génome.
-
-Par exemple :
-
-- Avant : [1, 2, 3, 4]
-- Après : [1, 2, 3.5, 4]
-
-Une mutation peut améliorer ou détériorer
-la performance d'un individu.
-
-Elle permet de découvrir de nouvelles solutions.
-
-![Mutation](../images/mutation.png)
-
-### 2.4 L'élitisme
-
-L'élitisme consiste à conserver certains des
-meilleurs individus sans les modifier.
-
-Par exemple, dans une population de 100 individus,
-les 5 meilleurs peuvent être transférés directement
-dans la génération suivante.
-
-Cela permet de protéger les meilleures solutions
-déjà découvertes.
-
-![Élitisme](../images/elitisme.png)
-
----
-
-## 3. La fonction fitness
-
-La fitness est une fonction qui attribue un score
-à chaque individu selon sa performance.
-
-Elle permet à l'algorithme de déterminer quelles
-solutions sont les plus intéressantes.
-
-### 3.1 Exemple simple
-
-Imaginons que notre objectif soit de faire avancer
-un robot tout en évitant les chutes.
-
-Nous pourrions utiliser la formule suivante :
-
-Fitness = distance × 100 + durée × 50 - pénalité
-
-Un robot qui avance de 2 mètres et reste debout
-pendant 4 secondes, sans pénalité, obtient :
-
-Fitness = 2 × 100 + 4 × 50 = 400
-
-Cette formule est un exemple pédagogique.
-
-### 3.2 Les récompenses et les pénalités
-
-Dans DARWIN, plusieurs critères ont été utilisés :
-
-- La distance parcourue.
-- La durée avant la chute.
-- La stabilité du corps.
-- L'alternance des pieds.
-- Le glissement des pieds.
-- Les commandes motrices utilisées.
-
-Certains critères augmentent le score, tandis
-que d'autres le diminuent.
-
-### 3.3 Les limites de la fitness
-
-Une fitness élevée ne signifie pas nécessairement
-que le robot a appris le comportement souhaité.
-
-Par exemple, si nous récompensons uniquement
-la distance, le robot pourrait obtenir un bon
-score en glissant ou en tombant vers l'avant.
-
-Il est donc important d'observer son comportement
-en plus de son score.
-
----
-
-## 4. Les réseaux neuronaux
-
-Un réseau neuronal artificiel est un modèle
-mathématique capable de transformer des
-informations en décisions.
-
-Dans DARWIN, il représente le cerveau du robot.
-
-![Réseau neuronal](../images/reseau-neuronal.png)
-
-### 4.1 La structure
-
-Un réseau neuronal peut contenir trois types
-de couches :
-
-- La couche d'entrée : reçoit les informations.
-- Les couches cachées : effectuent les calculs.
-- La couche de sortie : produit les décisions.
-
-### 4.2 Les poids et les biais
-
-Un poids détermine comment une information
-influence le calcul d'un neurone.
-
-Un biais est une valeur supplémentaire qui
-permet d'ajuster ce calcul.
-
-Par exemple :
-
-Résultat = entrée × poids + biais
-
-En modifiant les poids et les biais, on peut
-modifier le comportement du réseau neuronal.
-
-### 4.3 La fonction d'activation
-
-Une fonction d'activation transforme le résultat
-du calcul effectué par un neurone.
-
-Elle permet notamment au réseau de représenter
-des comportements plus complexes.
-
-Dans nos premiers réseaux neuronaux, nous
-utilisons la fonction tanh.
-
-Cette fonction produit des valeurs comprises
-entre -1 et 1.
-
-### 4.4 Les entrées et les sorties de DARWIN
-
-Dans notre architecture initiale sous MuJoCo,
-le réseau reçoit 348 valeurs d'observation.
-
-Ces informations représentent notamment :
-
-- La position du corps.
-- La vitesse des articulations.
-- L'orientation du corps.
-- Différentes informations physiques.
-
-Le réseau produit ensuite 17 commandes motrices.
-
-Ces commandes permettent d'agir sur le corps
-de l'humanoïde.
-
----
-
-## 5. La neuroévolution
-
-La neuroévolution consiste à utiliser des
-méthodes évolutionnaires pour faire évoluer
-des réseaux neuronaux.
-
-Dans nos premières expériences, les poids
-et les biais du réseau forment le génome.
-
-L'algorithme génétique modifie ce génome
-pour découvrir de meilleurs comportements.
+Dans ces notes, on va voir comment créer une nouvelle génération, comment le réseau neuronal prend ses décisions et comment on peut évaluer les performances du robot.
 
 ![Neuroévolution](../images/neuroevolution.png)
 
-### La différence entre les deux systèmes
+*Les schémas de ce cours sont des illustrations pédagogiques générées avec l’aide de l’IA. Ils simplifient les concepts et ne représentent pas des mesures expérimentales.*
 
-Le réseau neuronal décide comment le robot agit.
+Pour un exemple de recherche en neuroévolution, voir [Stanley et Miikkulainen (2002)](https://pubmed.ncbi.nlm.nih.gov/12180173/). Leur méthode NEAT fait aussi évoluer la structure du réseau, contrairement à notre architecture initiale fixe.
 
-L'algorithme génétique décide quels réseaux
-sont sélectionnés et comment ils évoluent.
+## 1. Les algorithmes génétiques
 
-Le robot ne reçoit pas une liste de mouvements
-à reproduire.
+Pour approfondir les principes de sélection, de croisement, de mutation et d’élitisme : [Charles Fleurent, Algorithmes génétiques (Accromath, 2019)](https://accromath.uqam.ca/2019/10/algorithmes-genetiques/).
 
-Il découvre des comportements à travers
-les évaluations et les générations.
+Imaginons qu'on a 100 robots qui essaient de rester debout. Certains tombent presque immédiatement, tandis que d'autres tiennent quelques secondes. L'idée est de partir des meilleurs pour créer de nouveaux individus, puis de recommencer.
 
----
+![Cycle génétique](../images/algorithme-genetique.png)
 
-## 6. La simulation physique
+| Terme | Définition |
+|---|---|
+| Individu | Une solution possible, ici un contrôleur du robot. |
+| Population | Ensemble des individus. |
+| Génome | Tableau des paramètres d'un individu. |
+| Gène | Une valeur de ce tableau. |
+| Fitness | Score permettant de comparer les individus. |
+| Génération | Un cycle d'évaluation et de reproduction. |
 
-Pour réaliser DARWIN, nous utilisons deux outils :
+Les exemples suivants utilisent NumPy. Ils illustrent les opérations de l'algorithme indépendamment de la simulation.
 
-- MuJoCo.
-- Gymnasium.
+### La sélection
 
-MuJoCo est un moteur physique qui simule
-notamment la gravité, les articulations,
-les forces et les collisions.
+Nous voulons retrouver les deux meilleurs individus parmi cinq robots. Pour cela, nous allons trier leurs scores.
 
-Gymnasium fournit une interface permettant
-d'utiliser des environnements de simulation
-en Python.
+```python
+import numpy as np
+
+scores = np.array([150, 450, 300, 100, 400])
+
+# Trier les indices du meilleur score au moins bon
+indices = np.argsort(scores)[::-1]
+
+# Garder les indices des deux meilleurs individus
+parents = indices[:2]
+print(parents)  # [1 4]
+```
+
+`np.argsort()` retourne les indices des scores dans l'ordre croissant. `[::-1]` inverse cet ordre. Nous conservons les indices plutôt que les scores pour pouvoir retrouver les génomes correspondants.
+
+Dans DARWIN, une version de l'algorithme sélectionne les 20 % meilleurs individus comme parents.
+
+### Le croisement
+
+Le croisement combine les gènes de deux parents. Chaque gène de l'enfant peut provenir de l'un ou de l'autre.
+
+![Croisement](../images/croisement.png)
+
+```python
+parent_a = np.array([1., 2., 3., 4.])
+parent_b = np.array([5., 6., 7., 8.])
+
+# Choisir aléatoirement un parent pour chaque gène
+mask = np.random.rand(len(parent_a)) < 0.5
+
+# True : parent A ; False : parent B
+enfant = np.where(mask, parent_a, parent_b)
+```
+
+Le masque contient des booléens. `np.where()` utilise ces booléens pour choisir les valeurs. Un enfant possible est `[1., 6., 3., 8.]`. Le résultat varie à chaque tirage.
+
+### La mutation
+
+Si nous reproduisons toujours les mêmes génomes, nous risquons de ne plus découvrir de nouvelles solutions. La mutation introduit de petites variations aléatoires.
+
+![Mutation](../images/mutation.png)
+
+```python
+mutation_rate = 0.02
+mutation_strength = 0.02
+
+genome = enfant.copy()
+
+# Sélectionner les gènes à modifier
+mask = np.random.rand(len(genome)) < mutation_rate
+
+# Ajouter une variation aléatoire aux gènes sélectionnés
+genome[mask] += np.random.normal(
+    0, mutation_strength, size=np.sum(mask)
+)
+```
+
+Le taux de mutation représente la probabilité de modifier chaque gène. Ici, elle est de 2 %. L'intensité de mutation représente l'écart type des variations ajoutées. `np.sum(mask)` donne le nombre de gènes sélectionnés.
+
+Nous utilisons `copy()` pour ne pas modifier le génome original. Une mutation peut améliorer ou détériorer le comportement ; c'est l'évaluation qui permettra de le savoir. Sur un petit génome, il est possible qu'aucun gène ne soit modifié.
+
+### L'élitisme
+
+Nous voulons protéger les meilleures solutions déjà trouvées. L'élitisme consiste à copier certains individus sans les modifier.
+
+![Élitisme](../images/elitisme.png)
+
+```python
+# Exemple : population contient les génomes et scores leurs fitness
+indices = np.argsort(scores)[::-1]
+# Conserver les cinq meilleurs sans mutation
+new_population = [population[i].copy() for i in indices[:5]]
+```
+
+Dans cet extrait, `population` contient les génomes et `scores` contient leurs scores dans le même ordre. `copy()` protège les génomes originaux des modifications ultérieures.
+
+### Former une nouvelle génération
+
+Une fois les élites conservées, nous choisissons des parents, créons des descendants par copie ou croisement, puis appliquons la mutation. Nous pouvons aussi ajouter quelques individus aléatoires pour maintenir la diversité.
+
+C'est cette logique que nous allons compléter dans le premier atelier, dans `evolution.py`.
+
+## 2. Les réseaux neuronaux
+
+Le [cours de Google sur les réseaux de neurones](https://developers.google.com/machine-learning/crash-course/neural-networks?hl=fr) présente les couches et les fonctions d’activation. Dans DARWIN, nous utilisons ces concepts, mais les paramètres sont optimisés par évolution plutôt que par rétropropagation.
+
+L'algorithme génétique fait évoluer les individus, mais il ne décide pas directement comment le robot doit bouger. C'est le rôle du réseau neuronal.
+
+![Réseau neuronal](../images/reseau-neuronal.png)
+
+### Les entrées, les couches et les sorties
+
+Dans l'architecture initiale de DARWIN, le réseau reçoit 348 valeurs d'observation, possède 16 neurones cachés et produit 17 commandes motrices. Les observations décrivent notamment la position, les vitesses et d'autres informations physiques du robot.
+
+### Les poids et les biais
+
+Un poids représente l'influence d'une entrée sur le calcul d'un neurone. Un biais permet d'ajuster ce calcul.
+
+```python
+# Exemple d'un neurone avec deux entrées
+observation = np.array([0.5, -0.2])
+poids = np.array([0.8, 0.3])
+biais = 0.1
+
+resultat = observation @ poids + biais
+print(resultat)  # environ 0.44
+```
+
+L'opérateur `@` effectue ici un produit scalaire : `0.5 * 0.8 + (-0.2) * 0.3 + 0.1`. Avec plusieurs neurones, les poids sont représentés par une matrice.
+
+### Initialiser le réseau
+
+Voici un extrait simplifié de l'initialisation du réseau de DARWIN.
+
+```python
+# Poids entre les entrées et la couche cachée
+self.w1 = np.random.randn(input_size, hidden_size) * 0.05
+
+# Poids entre la couche cachée et les sorties
+self.w2 = np.random.randn(hidden_size, output_size) * 0.05
+
+# Un biais par neurone caché et par sortie
+self.b1 = np.zeros(hidden_size)
+self.b2 = np.zeros(output_size)
+```
+
+Les poids sont initialisés avec de petites valeurs aléatoires pour obtenir des comportements différents. Les biais commencent à zéro. Ces lignes appartiennent au constructeur de la classe `NeuralNetwork`.
+
+### La fonction d'activation et la propagation
+
+Nous utilisons `tanh`, une fonction non linéaire dont les valeurs sont comprises entre -1 et 1. Attention : dans Humanoid-v5, les actions autorisées sont comprises entre -0,4 et 0,4. La sortie brute du réseau et les limites des actionneurs sont donc deux choses différentes. Dans le laboratoire, on adapte les sorties aux bornes de `env.action_space` avant de les envoyer au simulateur.
+
+```python
+def forward(self, observation):
+    # Limiter les valeurs extrêmes des observations
+    observation = np.tanh(observation)
+
+    # Calculer les activations de la couche cachée
+    hidden = np.tanh(observation @ self.w1 + self.b1)
+
+    # Calculer les commandes motrices
+    output = np.tanh(hidden @ self.w2 + self.b2)
+    return output
+```
+
+La première multiplication matricielle transforme les 348 entrées en 16 valeurs. La deuxième transforme ces 16 valeurs en 17 commandes. Le réseau répète ce calcul à chaque étape de simulation.
+
+### Transformer le réseau en génome
+
+Pour que l'algorithme génétique puisse modifier le réseau, nous regroupons ses poids et ses biais dans un tableau à une dimension.
+
+```python
+def get_genome(self):
+    # Mettre les matrices à plat et réunir les paramètres
+    return np.concatenate([
+        self.w1.flatten(), self.b1,
+        self.w2.flatten(), self.b2
+    ])
+```
+
+`flatten()` transforme une matrice en vecteur et `concatenate()` assemble les tableaux. Avec notre architecture initiale, le génome contient `348 * 16 + 16 + 16 * 17 + 17 = 5873` valeurs.
+
+La méthode inverse, `set_genome()`, découpe ce tableau et utilise `reshape()` pour reconstruire les matrices. L'ordre des paramètres doit rester identique dans les deux méthodes.
+
+Dans le deuxième atelier, nous allons travailler sur le fichier `neural_network.py`.
+
+## 3. L'entraînement du robot
+
+### La simulation physique
+
+MuJoCo simule la gravité, les articulations, les forces et les collisions. Gymnasium fournit une interface Python pour interagir avec cet environnement. La [documentation officielle de Humanoid-v5](https://gymnasium.farama.org/environments/mujoco/humanoid/) décrit les observations, les actions et les récompenses natives.
 
 <video width="100%" autoplay loop muted playsinline>
     <source src="../images/humanoide.webm" type="video/webm">
 </video>
 
-### Le cycle de simulation
+Le robot reçoit des observations, le réseau produit une action, puis la simulation calcule un nouvel état. Ce cycle est répété jusqu'à la fin de l'évaluation.
 
-1. Le robot reçoit les informations sur son corps.
-2. Le réseau neuronal calcule une action.
-3. MuJoCo applique cette action.
-4. L'environnement retourne un nouvel état.
-5. Le processus recommence.
+```python
+# Extrait pédagogique : brain contient le réseau à évaluer
+observation, info = env.reset(seed=42)
 
-Ce cycle permet d'évaluer chaque individu
-sans utiliser un véritable robot physique.
+for step in range(200):
+    output = brain.forward(observation)
+    # Adapter les sorties aux limites des moteurs
+    low, high = env.action_space.low, env.action_space.high
+    action = low + (output + 1) * (high - low) / 2
+    observation, reward, terminated, truncated, info = env.step(action)
 
----
+    if terminated or truncated:
+        break
+```
 
-## 7. Les difficultés de l'évolution
+Cette formule transforme les sorties du réseau, comprises entre -1 et 1, en commandes comprises entre les limites des moteurs. `reset()` initialise l'environnement. `step()` applique une action et retourne notamment les nouvelles observations, la récompense native et les indicateurs de fin. `terminated` signale une fin définie par l'environnement, tandis que `truncated` peut signaler une limite de temps.
 
-### 7.1 La stagnation
+### La fonction fitness
 
-La stagnation apparaît lorsque l'algorithme
-n'arrive plus à améliorer ses résultats pendant
-plusieurs générations.
+La fitness est le score que nous utilisons pour sélectionner les individus. Elle doit représenter le comportement que nous cherchons à obtenir.
 
-Par exemple, plusieurs expériences de DARWIN
-sont restées bloquées autour d'une fitness
-de 993,40.
+Dans les deux premiers exercices, on récompense uniquement le temps de survie. Dans le troisième, on ajoute le déplacement vers l'avant et une pénalité lorsque l'environnement met fin à la simulation.
 
-### 7.2 L'optimum local
+```python
+# Fitness du troisième exercice
+fitness = 100 * duration + 50 * distance - 50 * int(terminated)
+```
 
-Imaginons une montagne avec plusieurs sommets.
+Par exemple, un robot qui avance de 2 mètres et survit 4 secondes sans terminaison obtient 500 points. Les coefficients permettent de donner plus ou moins d'importance à chaque objectif.
 
-Un individu peut atteindre un sommet sans
-savoir qu'il existe un sommet plus élevé
-ailleurs.
+Si nous récompensons seulement la distance, le robot pourrait apprendre à se jeter vers l'avant plutôt qu'à marcher. Il faut donc observer le comportement en plus du score. Pour travailler l'équilibre, on peut privilégier la durée de survie, mais celle-ci ne mesure pas directement la stabilité de la posture.
 
-Ce premier sommet représente un optimum local.
+### Répéter les évaluations
+
+Le principe général de l'entraînement est le suivant (pseudocode Python) :
+
+```python
+for generation in range(nombre_generations):
+    # Évaluer chaque génome dans la simulation
+    scores = [evaluate(genome) for genome in population]
+
+    # Produire une nouvelle population
+    population = evolution.next_generation(population, scores)
+```
+
+`evaluate()` représente ici une fonction qui charge un génome dans le réseau, lance une simulation et retourne un score numérique. Dans le troisième atelier, on va surtout travailler sur la fonction fitness dans `training.py` et observer ses effets.
+
+## 4. Les limites et les améliorations
+
+### La stagnation
+
+Un problème que j'ai souvent rencontré dans DARWIN est la stagnation. Même si l'algorithme continue de créer de nouveaux individus, le meilleur score peut rester identique pendant plusieurs générations.
+
+Dans le deuxième exercice du laboratoire, j'ai testé deux taux de mutation différents, 1 % et 20 %, pendant 100 générations. Dans les deux cas, le meilleur individu a conservé une fitness de 558 et un temps de survie de 5,580 secondes. La moyenne de la population variait, mais aucun individu ne dépassait ce score.
+
+Augmenter le taux de mutation n'est donc pas forcément la solution. On peut aussi essayer de changer l'intensité des mutations, d'augmenter la diversité ou de revoir la fitness. Un optimum local est une explication possible de la stagnation, mais ces résultats ne suffisent pas à le prouver.
 
 ![Optimum local](../images/optimum-local.png)
 
-En informatique, cela signifie qu'une solution
-peut être meilleure que les solutions voisines
-sans être la meilleure solution possible.
+Pour essayer de dépasser certaines de ces limites, j'ai testé plusieurs méthodes dans DARWIN : les mutations adaptatives, les îlots génétiques, les réseaux récurrents, CMA-ES et NEAT. Ces méthodes ne sont pas nécessaires pour réaliser les trois ateliers.
 
-Un optimum local est une explication possible
-de la stagnation, mais pas la seule.
+Au fil de mes expériences, j'ai réussi à améliorer le temps de survie du robot et certains de ses déplacements. Pour le moment, il n'arrive pas encore à marcher de manière stable et autonome. C'est aussi ce que je trouve intéressant dans ce projet : un meilleur score ne veut pas forcément dire que le robot a appris le comportement qu'on voulait.
 
-### 7.3 La diversité génétique
+## Sources et ressources
 
-La diversité génétique représente les différences
-entre les génomes d'une population.
+- Fleurent, C. (2019). [Algorithmes génétiques](https://accromath.uqam.ca/2019/10/algorithmes-genetiques/). *Accromath*, 14(2). — Sélection, croisement, mutation et élitisme (français).
+- Google for Developers. [Réseaux de neurones](https://developers.google.com/machine-learning/crash-course/neural-networks?hl=fr). *Machine Learning Crash Course*. — Couches, neurones et fonctions d’activation (français).
+- Stanley, K. O. et Miikkulainen, R. (2002). [Evolving Neural Networks through Augmenting Topologies](https://pubmed.ncbi.nlm.nih.gov/12180173/). *Evolutionary Computation*, 10(2), 99–127. DOI : 10.1162/106365602320169811. — Article scientifique sur NEAT (anglais).
+- Farama Foundation. [Humanoid-v5](https://gymnasium.farama.org/environments/mujoco/humanoid/). *Gymnasium Documentation*. — Observations, actions et fonctionnement de la simulation (anglais).
 
-Si tous les individus deviennent trop similaires,
-l'algorithme risque d'explorer moins de solutions.
-
-Maintenir une population diversifiée peut aider
-à découvrir de nouveaux comportements.
-
----
-
-## 8. Les méthodes d'amélioration
-
-### 8.1 Les mutations adaptatives
-
-Dans un algorithme génétique classique, le taux
-de mutation peut rester identique pendant
-tout l'entraînement.
-
-Une mutation adaptative permet de modifier
-ce taux selon la progression de l'algorithme.
-
-Dans DARWIN 009, nous avons testé trois niveaux :
-
-- 2 % de mutation au départ.
-- 5 % après 30 générations de stagnation.
-- 10 % après 60 générations de stagnation.
-
-L'objectif était d'explorer davantage de
-solutions lorsque l'évolution était bloquée.
-
-Cette méthode n'a pas permis de dépasser
-le meilleur score de cette expérience.
-
-### 8.2 La mémoire neuronale
-
-Un réseau neuronal classique utilise les
-informations qu'il reçoit actuellement.
-
-Un réseau neuronal récurrent peut également
-utiliser un état interne provenant des
-calculs précédents.
-
-![Mémoire neuronale](../images/memoire-neuronale.png)
-
-Dans DARWIN 011, nous avons ajouté 256
-connexions récurrentes au réseau.
-
-L'objectif était de permettre au robot de
-tenir compte de ses états précédents.
-
-Cependant, les connexions récurrentes du
-meilleur individu sont restées à zéro.
-
-La capacité de mémorisation n'a donc pas
-été exploitée par ce champion.
-
-### 8.3 Les îlots génétiques
-
-Le modèle en îlots consiste à diviser une
-population en plusieurs groupes indépendants.
-
-On peut comparer ces groupes à des villages
-qui évoluent séparément.
-
-![Îlots génétiques](../images/ilots-genetiques.png)
-
-Dans DARWIN 012, nous avons créé :
-
-| Îlot | Population | Taux de mutation |
-|---|---:|---:|
-| A | 50 | 1 % |
-| B | 50 | 2 % |
-| C | 50 | 5 % |
-| D | 50 | 10 % |
-
-Toutes les 20 générations, chaque îlot
-transmet son champion à un autre îlot.
-
-Ce processus s'appelle la migration.
-
-L'objectif est de préserver la diversité
-et d'explorer plusieurs solutions.
-
-Cette expérience a maintenu une diversité
-génétique, mais n'a pas amélioré le record.
-
-### 8.4 CMA-ES
-
-CMA-ES signifie :
-
-Covariance Matrix Adaptation Evolution Strategy.
-
-Il s'agit d'une méthode d'optimisation
-évolutionnaire utilisant des probabilités.
-
-Imaginons que nous cherchions un trésor
-sans connaître son emplacement.
-
-Nous explorons plusieurs endroits, puis
-nous adaptons notre zone de recherche
-selon les meilleurs résultats.
-
-![CMA-ES](../images/cma-es.png)
-
-CMA-ES fonctionne selon une idée similaire.
-
-1. Générer plusieurs solutions candidates.
-2. Évaluer leur performance.
-3. Adapter la distribution de recherche.
-4. Générer de nouvelles solutions.
-
-Contrairement à notre algorithme génétique
-classique, CMA-ES ne repose pas sur le
-croisement traditionnel de deux parents.
-
-Dans DARWIN 013, nous avons utilisé une
-version diagonale de CMA-ES pour réduire
-le coût des calculs.
-
-Cette version adapte notamment l'amplitude
-de recherche et la variation de chaque
-paramètre.
-
-Elle n'a cependant pas permis de dépasser
-notre ancien record.
-
-### 8.5 NEAT
-
-NEAT signifie :
-
-NeuroEvolution of Augmenting Topologies.
-
-Dans nos premières expériences, la structure
-du réseau neuronal était définie à l'avance.
-
-L'algorithme modifiait principalement les
-poids et les biais.
-
-NEAT permet également de faire évoluer
-la structure du réseau neuronal.
-
-![NEAT](../images/neat.png)
-
-Il peut notamment :
-
-- Ajouter des neurones.
-- Ajouter des connexions.
-- Modifier les poids.
-- Désactiver des connexions.
-
-Selon l'implémentation, des éléments du
-réseau peuvent également être supprimés.
-
-L'objectif est de permettre à l'évolution
-de découvrir une architecture adaptée
-au problème.
-
-### La spéciation
-
-NEAT utilise également un mécanisme appelé
-spéciation.
-
-Il consiste à regrouper les individus
-possédant des génomes similaires.
-
-Cela permet de protéger certaines nouvelles
-architectures pendant leur développement.
-
-Contrairement aux îlots génétiques, les
-espèces sont formées selon la similarité
-des génomes.
-
-Dans DARWIN 014, nous sommes repartis
-avec une nouvelle population et des réseaux
-sans neurone caché.
-
-Après 100 générations, notre meilleur
-individu possédait 12 neurones cachés
-et 242 connexions actives.
-
-Son meilleur score était de 881,99.
-
-La poursuite de l'expérience n'a pas
-permis de dépasser ce record.
-
----
-
-## 9. L'évolution du projet DARWIN
-
-Chaque expérience représente une tentative
-de résoudre un problème rencontré pendant
-le développement.
-
-| Expérience | Objectif principal |
-|---|---|
-| 001 à 002 | Découvrir la simulation et la neuroévolution. |
-| 003 à 005 | Améliorer la fonction fitness. |
-| 006 | Récompenser les pas et pénaliser le glissement. |
-| 007 | Améliorer les mutations et les croisements. |
-| 008 | Accélérer les évaluations avec plusieurs processus. |
-| 009 | Adapter les mutations et améliorer la détection des pas. |
-| 010 | Apprendre l'équilibre avant la marche. |
-| 011 | Introduire une mémoire neuronale. |
-| 012 | Diviser la population en îlots. |
-| 013 | Tester CMA-ES. |
-| 014 | Faire évoluer la structure neuronale avec NEAT. |
-
-### Les résultats
-
-Certaines expériences ont permis d'améliorer
-la durée de survie et les déplacements
-de l'humanoïde.
-
-La parallélisation a également permis
-d'accélérer les évaluations.
-
-Cependant, plusieurs méthodes d'optimisation
-n'ont pas réussi à sortir de la stagnation.
-
-Une marche stable et autonome reste
-à démontrer.
-
-![Progression de DARWIN](../images/progression-darwin.png)
-
----
-
-## 10. Conclusion
-
-Les algorithmes génétiques permettent de
-rechercher des solutions sans programmer
-directement leur comportement.
-
-La neuroévolution applique cette idée
-aux réseaux neuronaux.
-
-Le projet DARWIN permet d'explorer
-plusieurs concepts importants :
-
-- L'évolution artificielle.
-- L'optimisation.
-- Les réseaux neuronaux.
-- La diversité génétique.
-- La simulation physique.
-- L'apprentissage de comportements complexes.
-
-Les expériences montrent également que
-l'amélioration d'un score ne garantit pas
-l'obtention du comportement recherché.
-
-Il est donc nécessaire de tester, observer,
-analyser et améliorer progressivement
-les méthodes utilisées.
-
----
-
-## Sources
-
-- [Gymnasium](https://gymnasium.farama.org/)
-- [MuJoCo](https://mujoco.org/)
-- [NEAT-Python](https://neat-python.readthedocs.io/)
-- [CMA-ES](https://cma-es.github.io/)
-- [MarI/O - Machine Learning for Video Games](https://youtu.be/9Zk_hY_CjiE)
-- [Neuroevolution Explained by Example](https://youtu.be/SvSITj67lx8)
+Les exemples Python sont des exemples pédagogiques adaptés du projet DARWIN ; ils ne sont pas extraits de ces publications. Les résultats des expériences proviennent du projet.
