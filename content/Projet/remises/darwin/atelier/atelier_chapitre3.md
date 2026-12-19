@@ -1,199 +1,114 @@
 +++
-title = "Chapitre 3 — Entraînement"
+title = "Exercice 3 (bonus) — Du réseau à l’entraînement"
 weight = 3
 +++
 
-Dans les chapitres précédents, nous avons construit un algorithme génétique et un réseau neuronal. Nous allons maintenant les utiliser ensemble pour entraîner notre humanoïde.
+**Exercice facultatif · Environ 30 minutes**
 
-L'objectif est d'améliorer sa capacité à rester debout et à se déplacer vers l'avant.
+Dans les exercices précédents, vous avez travaillé sur l’algorithme génétique et le réseau neuronal. Ici, vous allez voir comment le réseau contrôle le corps simulé et comment l’entraînement utilise le résultat de chaque essai pour choisir les individus à reproduire.
 
-![Neuroévolution](../../images/neuroevolution.png)
+Ouvrez `laboratoire/exercice_03/training.py` et copiez les deux fonctions fournies ci-dessous à la place de leurs versions à compléter. Lisez les explications au fur et à mesure, puis lancez un court entraînement pour observer l’effet d’un changement de fitness.
 
-### 1. Calculer la fitness
-
-La fonction fitness permet d'évaluer les performances d'un individu. Dans les exercices précédents, nous récompensions uniquement le temps de survie. Nous allons maintenant prendre en compte le déplacement du robot.
-
-Ouvrez `training.py` et complétez la méthode `calculate_fitness` avec le code suivant.
+## 1. Calculer la fitness
 
 ```python
 def calculate_fitness(duration, distance, terminated):
-    # Récompenser chaque seconde de survie.
     survival_score = 100 * duration
-
-    # Récompenser le déplacement vers l'avant.
     distance_score = 50 * distance
-
-    # Appliquer une pénalité si la simulation
-    # se termine prématurément.
     penalty = 50 * int(terminated)
-
     return survival_score + distance_score - penalty
 ```
 
-La valeur `terminated` est un booléen. Sa conversion en entier donne `1` si elle est vraie et `0` si elle est fausse.
+La **fitness** donne un score au comportement observé pendant un essai. L’algorithme génétique se sert de ce score pour comparer les individus d’une même génération.
 
-Par exemple, un robot qui survit pendant 3 secondes, avance de 2 mètres et tombe obtient un score de :
+| Mesure | Effet sur le score |
+|---|---|
+| `duration` | Chaque seconde passée dans la simulation rapporte 100 points. |
+| `distance` | Chaque mètre vers l’avant rapporte 50 points. Le recul donne une distance négative et réduit le score. |
+| `terminated` | Si l’environnement termine l’épisode, par exemple quand le robot tombe, on enlève 50 points. En Python, `int(True)` vaut 1 et `int(False)` vaut 0. |
 
-`100 × 3 + 50 × 2 - 50 = 350`
+Un robot qui survit 3 secondes, avance de 2 mètres et tombe obtient **350 points** (`100 × 3 + 50 × 2 − 50`). Cette formule évalue la durée et le déplacement. Pour voir si le robot marche, il faut aussi observer comment il bouge.
 
-### 2. Évaluer un individu
+## 2. Relier le réseau au corps simulé
 
-La fonction `evaluate` permet de tester un génome dans le simulateur et de calculer sa fitness.
+La fonction `evaluate()` fait **un essai avec un seul génome**. Voici la version complète.
 
 ```python
 def evaluate(env, brain, genome, max_steps=667):
-    # Charger les poids et les biais du réseau neuronal.
     brain.set_genome(genome)
-
-    # Réinitialiser la simulation dans les mêmes conditions.
     observation, _ = env.reset(seed=42)
-
-    # Enregistrer la position initiale sur l'axe X.
     initial_x = float(env.unwrapped.data.qpos[0])
-
-    # Récupérer les limites des commandes des moteurs.
     low, high = env.action_space.low, env.action_space.high
 
     for step in range(1, max_steps + 1):
-
-        # Le réseau analyse les observations
-        # et produit les commandes des moteurs.
         output = brain.forward(observation)
-
-        # Adapter les valeurs entre -1 et 1
-        # aux limites acceptées par les moteurs.
         action = low + (output + 1) * (high - low) / 2
-
-        # Exécuter les commandes dans le simulateur
-        # et récupérer les nouvelles observations.
         observation, _, terminated, truncated, _ = env.step(action)
 
-        # Arrêter si la simulation est terminée.
         if terminated or truncated:
             break
 
-    # Convertir le nombre d'étapes en secondes.
     duration = step * env.unwrapped.dt
-
-    # Calculer le déplacement sur l'axe X.
     distance = float(env.unwrapped.data.qpos[0]) - initial_x
-
-    # Retourner la fitness et les performances du robot.
     return calculate_fitness(duration, distance, terminated), duration, distance
 ```
 
-Chaque individu est évalué dans les mêmes conditions afin de pouvoir comparer ses performances avec celles des autres individus.
+### Avant la boucle · Préparer l’essai
 
-### 3. Entraîner la population
+- **`brain.set_genome(genome)`** charge les poids et les biais de l’individu à tester. Le réseau utilise ces paramètres pendant tout l’essai.
+- **`env.reset(seed=42)`** ramène le robot dans des conditions de départ comparables et renvoie la première observation. C’est elle que le réseau reçoit avant sa première décision.
+- **`initial_x`** garde la position de départ sur l’axe avant-arrière. **`low` et `high`** donnent les bornes des commandes acceptées par le simulateur.
 
-Dans la fonction `main()`, une boucle permet d'évaluer la population, de sauvegarder le meilleur individu et de créer la génération suivante.
+### Dans la boucle · Décider, agir et observer
 
-Voici les instructions principales de cette boucle.
+1. **`brain.forward(observation)`** lit l’état courant, par exemple la position et la vitesse des articulations. Le réseau renvoie une commande brute par actionneur.
+2. **`action = low + (output + 1) * (high - low) / 2`** adapte les sorties du réseau aux bornes des actionneurs. Avec un actionneur borné entre −0,4 et 0,4, une sortie de −1 devient −0,4, une sortie de 0 devient 0 et une sortie de 1 devient 0,4.
+3. **`env.step(action)`** transmet ces commandes à la simulation. Le moteur physique calcule le mouvement et renvoie une nouvelle observation. C’est cette nouvelle observation qui alimente le réseau au tour suivant.
+4. **`break`** arrête la boucle quand l’environnement termine l’épisode (`terminated`) ou quand Gymnasium l’interrompt, par exemple à une limite de temps (`truncated`). La boucle s’arrête aussi après `max_steps` si elle arrive au bout des itérations.
 
-```python
-for generation in range(1, args.generations + 1):
+### Après la boucle · Mesurer et noter l’essai
 
-    # Évaluer tous les génomes de la population.
-    results = np.array([
-        evaluate(env, brain, genome)
-        for genome in population
-    ])
+- **`duration = step * env.unwrapped.dt`** multiplie le nombre d’étapes par la durée d’une étape pour obtenir le temps simulé en secondes.
+- **`distance = position_finale - initial_x`** donne le déplacement sur l’axe X. Le résultat est positif si le robot finit devant sa position de départ.
+- **`return`** transmet trois valeurs à la boucle d’entraînement : la fitness, la durée et la distance. La pénalité de fitness dépend de `terminated`. Une troncature par limite de temps n’entraîne pas cette pénalité.
 
-    # La première colonne contient les scores de fitness.
-    scores = results[:, 0]
+## 3. Comprendre la boucle d’entraînement fournie
 
-    # argmax() retourne l'indice du meilleur score.
-    best = int(np.argmax(scores))
+Dans `main()`, le programme prépare une population à partir du génome de départ et de variantes mutées. À chaque génération, il appelle `evaluate()` pour chacun des individus. Il sauvegarde le meilleur génome de la génération et écrit les mesures dans `scores.csv`. Il donne ensuite les scores à l’algorithme génétique pour produire la population suivante.
 
-    # Récupérer les performances du meilleur individu.
-    score, duration, distance = results[best]
+| Réglage | Effet dans cet atelier |
+|---|---|
+| `--genome genomes/depart.npy` | Choisit le génome qui sert de point de départ. |
+| `--population 10` et `--generations 5` | Évaluent 10 individus par génération pendant 5 générations, soit 50 essais. |
+| `--mutation-rate 0.05` | Donne à chaque gène 5 % de chances de changer lors d’une mutation. |
+| `--seed 42` | Fixe le hasard de l’algorithme génétique. La graine de l’environnement est réglée séparément dans `evaluate()`. |
+| `--output bonus_a` | Choisit le dossier des résultats. Utilisez un dossier neuf pour chaque essai. |
 
-    # Sauvegarder son génome dans un fichier .npy.
-    np.save(
-        args.output / f'generation_{generation:03d}.npy',
-        population[best]
-    )
+## 4. Faire une courte expérience
 
-    # Enregistrer les résultats dans le fichier CSV.
-    writer.writerow([
-        generation,
-        score,
-        scores.mean(),
-        duration,
-        distance
-    ])
-
-    f.flush()
-
-    # Afficher les performances de la génération.
-    print(
-        f'G{generation:03d} | fitness {score:.2f} | '
-        f'moyenne {scores.mean():.2f} | '
-        f'survie {duration:.3f}s | '
-        f'distance {distance:.3f}m',
-        flush=True
-    )
-
-    # Utiliser l'algorithme génétique pour créer
-    # une nouvelle population.
-    if generation < args.generations:
-        population = ga.next_generation(population, scores)
-```
-
-Le réseau neuronal contrôle les mouvements du robot, tandis que l'algorithme génétique modifie ses paramètres au fil des générations.
-
-### 4. Tester et observer le modèle de départ
-
-Depuis le dossier `laboratoire/`, avec votre environnement virtuel activé :
+Avec l’environnement Python du laboratoire activé, exécutez ces commandes depuis `laboratoire/`.
 
 ```bash
 cd exercice_03
-
 python test_exercice.py
-
-python replay.py --genome genomes/depart.npy
+python training.py --generations 5 --population 10 --mutation-rate 0.05 --seed 42 --genome genomes/depart.npy --output bonus_a
 ```
 
-Le génome fourni provient d'un entraînement précédent de DARWIN. Il permet de commencer avec un robot ayant déjà développé une capacité de déplacement.
-
-### 5. Lancer l'entraînement
+Dans `calculate_fitness()`, passez le coefficient de distance de **50 à 150**. Gardez les autres réglages pour comparer l’effet de ce seul changement.
 
 ```bash
-python -u training.py --generations 100 --genome genomes/depart.npy --output essai1
+python training.py --generations 5 --population 10 --mutation-rate 0.05 --seed 42 --genome genomes/depart.npy --output bonus_b
 ```
 
-À chaque génération, le programme affiche la meilleure fitness, la fitness moyenne de la population, le temps de survie et la distance parcourue par le meilleur individu.
-
-Une fois l'entraînement terminé, observez les générations suivantes.
+Dans les deux fichiers `scores.csv`, comparez `survie_s` et `distance_m` à la cinquième génération. Si vous avez un affichage graphique, regardez aussi les deux meilleurs individus de cette génération.
 
 ```bash
-python replay.py 1 --output essai1
-
-python replay.py 50 --output essai1
-
-python replay.py 100 --output essai1
+python replay.py 5 --output bonus_a
+python replay.py 5 --output bonus_b
 ```
 
-Comparez les mouvements du robot, son temps de survie et son déplacement.
+**Question.** Le robot se déplace-t-il davantage avec le coefficient de 150 ? Dans le replay, qu’est-ce qui vous permettrait de reconnaître un pas contrôlé ?
 
-### 6. Modifier la fonction fitness
+### Corrigé de l’observation
 
-Essayez maintenant de modifier le coefficient associé à la distance dans `calculate_fitness`.
-
-```python
-return 100 * duration + 150 * distance - 50 * int(terminated)
-```
-
-Relancez l'entraînement pour observer l'influence de cette modification.
-
-```bash
-python -u training.py --generations 100 --genome genomes/depart.npy --output essai2
-```
-
-**Questions :**
-
-- Le robot se déplace-t-il davantage après l'entraînement ?
-- Une meilleure fitness signifie-t-elle nécessairement que le robot marche correctement ?
-- Que se passe-t-il lorsqu'on récompense davantage la distance que la survie ?
-
-La fonction fitness influence directement le comportement que l'algorithme génétique cherche à développer. Il est donc important de choisir des critères adaptés à notre objectif.
+À comportement identique, l’essai avec le coefficient de 150 accorde plus de points au déplacement vers l’avant. Un score plus élevé peut donc accompagner exactement la même durée et la même distance. Si les deux essais aboutissent au même mouvement, c’est une réponse valide. Pour reconnaître un pas contrôlé, cherchez un pied qui se lève, se repose plus loin, puis reprend le poids du corps pendant que le robot garde son équilibre.

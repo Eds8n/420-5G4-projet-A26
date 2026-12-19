@@ -5,8 +5,6 @@ weight = 2
   author = "Edson Eugene"
 +++
 
-# DARWIN
-
 ## Description du projet
 
 L'idée derrière DARWIN est de faire apprendre à un humanoïde virtuel à marcher sans lui programmer directement ses mouvements.

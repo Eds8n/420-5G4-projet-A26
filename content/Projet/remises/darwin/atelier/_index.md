@@ -5,22 +5,22 @@ weight = 3
 
 # Introduction à la neuroévolution avec DARWIN
 
-Dans ce laboratoire, on va essayer de faire évoluer un humanoïde virtuel. Dans le premier exercice, le robot commence avec des paramètres aléatoires. Dans les deux suivants, on utilise des génomes préentraînés pour continuer son apprentissage.
+Dans ce laboratoire, on fait évoluer le contrôleur d’un humanoïde virtuel. L’exercice 1 part d’une population aléatoire et l’exercice 2 utilise un génome préentraîné. L’exercice 3 est un bonus qui montre comment relier le réseau neuronal au simulateur et mesurer les effets d’une fonction fitness.
 
 ## Objectifs
 
 - Construire une nouvelle génération avec un algorithme génétique.
 - Programmer un réseau neuronal capable de contrôler un humanoïde.
-- Définir une fonction fitness et observer ses effets.
 - Comparer les résultats et visualiser les génomes sauvegardés.
+- Dans le bonus, suivre une boucle d’évaluation et observer l’effet d’un changement de fitness.
 
 ## Prérequis et durée
 
-Bases en Python, programmation orientée objet, tableaux NumPy et lecture des notes de cours. Prévoyez environ **2 h 40**, selon le temps de calcul et votre progression.
+Bases en Python, programmation orientée objet, tableaux NumPy et lecture des notes de cours. Prévoyez **2 à 3 heures pour les exercices 1 et 2**, selon le temps de calcul et votre progression. Comptez environ **30 minutes** pour le bonus facultatif.
 
 ## Installation
 
-Depuis le dossier `laboratoire`, sous Linux :
+Depuis le dossier `laboratoire/`, préparez l’environnement Python sous Linux.
 
 ```bash
 python3 -m venv .venv
@@ -34,7 +34,7 @@ NumPy permet de manipuler les tableaux et les matrices. Gymnasium fournit l'envi
 python -c "import gymnasium as gym; env = gym.make('Humanoid-v5'); print(env.observation_space.shape, env.action_space.shape); env.close()"
 ```
 
-Résultat attendu : `(348,) (17,)`.
+La commande doit afficher `(348,) (17,)`. L’entraînement et les tests fonctionnent dans le terminal. Le replay ouvre une fenêtre graphique.
 
 ## Organisation des fichiers
 
@@ -56,15 +56,15 @@ laboratoire/
     exercice_03/
         evolution.py
         neural_network.py
-        training.py           # À compléter
+        training.py           # Deux fonctions guidées
         replay.py
         test_exercice.py
         genomes/depart.npy
 ```
 
-Chaque exercice est indépendant. Les génomes préentraînés des exercices 2 et 3 sont fournis dans leurs dossiers `genomes/`. Le premier exercice n'en a pas besoin.
+Chaque exercice est indépendant. Les génomes préentraînés des exercices 2 et 3 se trouvent dans leurs dossiers `genomes/`. L’exercice 1 initialise sa propre population.
 
-Dans le fichier demandé, remplacez les instructions `raise NotImplementedError("À compléter")` par le code présenté dans le chapitre. Conservez les signatures et les imports. Prenez le temps de comprendre les commentaires avant de lancer `test_exercice.py`, qui permet de vérifier certaines fonctionnalités de votre code.
+Dans les exercices 1 et 2, complétez les méthodes indiquées dans le chapitre en gardant les imports, les signatures et l’indentation. Dans le bonus, copiez les deux fonctions fournies dans `training.py` et suivez leur explication pour comprendre l’évaluation. Lancez `python test_exercice.py` depuis le dossier de l’exercice avant d’entraîner la population.
 
 ## Lire les résultats
 
@@ -84,10 +84,10 @@ Une amélioration n'est pas garantie. Le meilleur score peut stagner, et une lon
 
 Si un dossier de résultats existe déjà, choisissez un nouveau nom avec `--output`.
 
-## Les trois chapitres
+## Exercices et bonus
 
 - [Chapitre 1 — Évolution génétique](atelier_chapitre1/)
 - [Chapitre 2 — Réseau neuronal](atelier_chapitre2/)
-- [Chapitre 3 — Entraînement](atelier_chapitre3/)
+- [Exercice 3 (bonus) — Du réseau à l’entraînement](atelier_chapitre3/)
 
 Les schémas sont des illustrations pédagogiques générées avec l'aide de l'IA.

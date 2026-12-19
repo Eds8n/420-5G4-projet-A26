@@ -9,11 +9,11 @@ Dans cet exercice, on va construire `evolution.py`. Le réseau neuronal et la si
 
 ### Avant de commencer
 
-Ouvrez `evolution.py`. Complétez les méthodes suivantes dans la classe `GeneticAlgorithm`, en gardant leur indentation. NumPy est déjà importé sous le nom `np`.
+Ouvrez `evolution.py`. Complétez `select_parents()`, `crossover()`, `mutate()` et `next_generation()` dans la classe `GeneticAlgorithm`, en gardant leur indentation. Le constructeur et la création d’un génome aléatoire sont déjà fournis. NumPy est déjà importé sous le nom `np`.
 
 ### 1. Initialiser les paramètres
 
-Complétez `__init__` avec le code suivant.
+Le constructeur `__init__()` est déjà fourni. Lisez le code ci-dessous pour voir comment les paramètres de l’algorithme sont enregistrés.
 
 ```python
 def __init__(
@@ -123,7 +123,7 @@ Le taux de mutation détermine quels gènes peuvent changer. L’intensité dét
 
 ### 5. Créer un génome aléatoire
 
-Complétez `create_random_genome` avec le code suivant.
+La méthode `create_random_genome()` est déjà fournie. Elle crée des génomes aléatoires pour introduire de nouveaux individus dans la population.
 
 ```python
 def create_random_genome(self, genome_size):
@@ -226,7 +226,7 @@ python replay.py 50 --output essai1
 python replay.py 100 --output essai1
 ```
 
-Avec le replay en boucle, arrêtez chaque simulation avec Ctrl+C avant de lancer la suivante. Si vous utilisez l’ancienne version du replay, elle se ferme après une tentative. La génération 1 représente le meilleur individu de la population initiale, pas nécessairement un robot qui tombe immédiatement.
+Chaque commande joue un essai, puis ferme le simulateur. La génération 1 représente le meilleur individu de la population initiale.
 
 **Expérimentation :** si le temps le permet, relancez avec `--mutation-rate 0.10 --output essai_mutation10` en gardant les autres paramètres identiques. Comparez les résultats.
 

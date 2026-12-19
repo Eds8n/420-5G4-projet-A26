@@ -1,9 +1,6 @@
 # Environnement de travail personnel
 /demonstration/
 
-# Corrigés à remettre séparément
-/reference_enseignant/
-
 # Cache Python
 __pycache__/
 *.pyc

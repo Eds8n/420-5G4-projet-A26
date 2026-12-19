@@ -7,7 +7,7 @@ On va maintenant construire `neural_network.py`, le cerveau du robot. Il reçoit
 
 ![Réseau neuronal](../../images/reseau-neuronal.png)
 
-Ouvrez `neural_network.py` et complétez les quatre méthodes dans la classe `NeuralNetwork`.
+Ouvrez `neural_network.py` et complétez `__init__()`, `forward()` et `get_genome()` dans la classe `NeuralNetwork`. La méthode `set_genome()` est déjà fournie et son fonctionnement est expliqué à l’étape 4.
 
 ### 1. Initialiser le réseau
 
@@ -92,7 +92,7 @@ Par exemple, `[[1, 2], [3, 4]]` devient `[1, 2, 3, 4]` avec `flatten()`. Gardez 
 
 ### 4. Reconstruire le réseau
 
-Dans la classe, complétez la méthode `set_genome` avec le code suivant. Gardez son indentation à l’intérieur de la classe.
+Voici le code de `set_genome()` déjà présent dans `neural_network.py`. Suivez les découpages pour voir comment le génome est reconstruit en poids et en biais.
 
 ```python
 def set_genome(self, genome):
